@@ -192,12 +192,11 @@ async function sgasPdf(input) {
     }
     return rows;
   }
-  function draw(text, heading = false) {
-    const face = heading ? bold2 : font, size = heading ? 11 : 10, rows = wrap(text, face, size);
-    if (heading && y < 110) next();
+  function draw(text) {
+    const size = 10, rows = wrap(text, font, size);
     for (const row of rows) {
       if (y < 65) next();
-      page.drawText(row, { x: 52, y, size, font: face, color: navy });
+      page.drawText(row, { x: 52, y, size, font, color: navy });
       y -= 15;
     }
     y -= 7;
@@ -219,7 +218,7 @@ async function sgasPdf(input) {
   draw(
     input.reference + " \xB7 " + (es ? "Revisi\xF3n " : "Revision ") + input.revision
   );
-  draw((es ? "Proyecto: " : "Project: ") + input.source.project_title, true);
+  draw((es ? "Proyecto: " : "Project: ") + input.source.project_title);
   draw((es ? "Proponente: " : "Applicant: ") + input.source.applicant_name);
   draw(
     new Intl.DateTimeFormat(es ? "es-EC" : "en-GB", {
@@ -228,17 +227,16 @@ async function sgasPdf(input) {
       timeStyle: "short"
     }).format(stamp) + (es ? " \xB7 hora Gal\xE1pagos" : " \xB7 Galapagos time")
   );
-  band(
-    es ? "Evaluaci\xF3n de experiencia y capacidad SGAS" : "ESMS experience and capacity questionnaire"
-  );
+  band(es ? "Experiencia SGAS" : "ESMS experience");
+  draw(es ? "Respuestas declaradas" : "Declared answers");
   draw(
     es ? "Respuestas declaradas por el proponente. Documento generado y anexado autom\xE1ticamente; no requiere firma ni carga manual. No constituye aprobaci\xF3n del GLF." : "Answers declared by the applicant. Automatically generated and attached; no signature or manual upload is required. This document does not constitute GLF approval."
   );
   for (const row of sgasPresentation(input.source, input.locale)) {
     const answer = (es ? "Respuesta: " : "Answer: ") + row.answer;
-    const requiredHeight = (wrap(row.question, bold2, 11).length + wrap(answer, font, 10).length) * 15 + 14;
+    const requiredHeight = (wrap(row.question, font, 10).length + wrap(answer, font, 10).length) * 15 + 14;
     if (y - requiredHeight < 65) next();
-    draw(row.question, true);
+    draw(row.question);
     draw(answer);
     if (row.detail?.trim())
       draw((es ? "Detalle: " : "Details: ") + row.detail.trim());

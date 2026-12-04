@@ -136,7 +136,7 @@ export function SgasExperienceFields({
                     </legend>
                     <div className="sgas-answer-row">
                       <p aria-hidden="true">
-                        {q.number && <strong>{q.number}. </strong>}
+                        {q.number && <span>{q.number}. </span>}
                         {q.text}
                         <span className="required-mark"> *</span>
                       </p>
@@ -311,16 +311,17 @@ export function SgasReview({
   return (
     <section className="concept-review-section">
       <h3 className="application-section-title">
-        {locale === "es"
-          ? "Experiencia SGAS · Respuestas declaradas"
-          : "ESMS experience · Declared answers"}
+        {locale === "es" ? "Experiencia SGAS" : "ESMS experience"}
       </h3>
+      <p className="sgas-review-subtitle">
+        {locale === "es" ? "Respuestas declaradas" : "Declared answers"}
+      </p>
       <dl className="sgas-review">
         {sgasPresentation(source, locale).map((row, i) => (
           <div key={i}>
             <dt>{row.question}</dt>
             <dd>
-              <strong>{row.answer}</strong>
+              {locale === "es" ? "Respuesta: " : "Answer: "}{row.answer}
               {row.detail && <p className="preserve-text">{row.detail}</p>}
             </dd>
           </div>

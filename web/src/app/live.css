@@ -1662,7 +1662,7 @@ div.application-section-title {
 .sgas-options label:has(input:checked) { background:#e4f4f3; border-color:#00838f; }
 .sgas-options input[type="radio"] { width:18px; height:18px; min-height:0; padding:0; margin:0; accent-color:#00838f; }
 .sgas-detail { display:grid; gap:8px; margin-top:12px; padding:12px; border-left:3px solid #00838f; background:#fff; border-radius:8px; }
-.sgas-detail label { font-weight:600; }
+.sgas-detail label { font-weight:400; }
 .sgas-detail textarea { box-sizing:border-box; width:100%; }
 .sgas-fields .field-error { color:#a92323; display:block; margin-top:6px; }
 .sgas-success,.sgas-pending { display:flex; align-items:flex-start; gap:12px; padding:16px; border-radius:10px; border:1px solid #a8d9d1; background:#eaf7f1; color:#164e42; }
@@ -1672,8 +1672,9 @@ div.application-section-title {
 .sgas-success-text { display:flex; align-items:center; gap:8px; color:#17634d; }
 .sgas-attachment { margin:0 0 20px; overflow-wrap:anywhere; }
 .sgas-review > div { border-bottom:1px solid #dce7ee; padding:10px 0; }
-.sgas-review dt { font-weight:600; }
-.sgas-review dd { margin:8px 0 0; }
+.sgas-review-subtitle { margin:8px 0 12px; color:#526579; font-size:13px; font-weight:400; }
+.sgas-review dt { font-weight:400; line-height:1.6; }
+.sgas-review dd { margin:8px 0 0; font-weight:400; }
 @media(min-width:1000px) { .wizard-tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); } .wizard-tabs button { padding:10px 8px; font-size:13px; white-space:normal; line-height:1.3; } }
 @media(max-width:600px) { .applicant-call-card { padding:16px; } .sgas-group { padding:12px; } .sgas-answer-row { grid-template-columns:minmax(0,1fr); gap:8px; } .sgas-options { justify-content:flex-start; } .application-heading-band { padding:12px; } }
 
