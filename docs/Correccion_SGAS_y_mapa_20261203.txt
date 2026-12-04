@@ -1,0 +1,58 @@
+CORRECCION DE EXPERIENCIA SGAS Y MAPA DE RIESGOS — v0.7.76
+Fecha: 3 de diciembre de 2026 (Galapagos).
+
+ALCANCE AUTORIZADO
+- Mostrar probabilidad por gravedad en las 25 celdas del mapa, separado del marcador.
+- Mostrar codigos RA/RS del registro existente, cantidad de evaluaciones y detalle por actividad.
+- Mejorar finalizacion SGAS, guardado, anexo, reintentos, mensajes y paso a revision.
+- Publicar Supabase y Vercel, probar con cuenta ficticia; no modificar ni enviar el expediente de Ulf.
+
+CAMBIOS
+- Web y PDF inicial/residual: puntaje gris en esquina, codigos azul oscuro en recuadro blanco,
+  conteo separado. Dos codigos visibles y +N si corresponde; detalle completo por actividad.
+- Guardado confirmado antes de generar el PDF; espera de autoguardado, bloqueo de doble clic,
+  mensajes de etapa, referencia de error y recuperacion de una confirmacion perdida cuando
+  la revision siguiente contiene exactamente los mismos datos normalizados.
+- Error de anexo distingue respuestas guardadas de guardado no confirmado. No se afirma
+  persistencia sin confirmacion. Sesion, PDF, almacenamiento y registro tienen mensajes propios.
+- El exito abre Revisar y enviar en Anexos. Revisar pendientes permite consultar requisitos
+  sin saltar las validaciones de preparacion o envio. Declaraciones finales marcadas al validar.
+- Documento vigente exige coincidencia de respuestas, encabezado e idioma, y archivo real.
+- Migration sgas_attachment_recovery conserva datos y documentos; sustituye el indice unico
+  sgas_document_once por uno de consulta y reutiliza la serializacion por expediente para
+  evitar duplicados. Puede recuperar un archivo ausente conservando su registro anterior.
+  RPC sgas_attachment_ids usa SECURITY INVOKER y RLS; registro sigue exclusivo de service_role.
+- Funcion sgas-experience v3 publicada con verify_jwt=true. No hay claves de servicio en Vercel.
+- Manuales externo e interno actualizados. Next.js y eslint-config-next actualizados a 16.4.5
+  por los avisos oficiales de seguridad que interrumpieron la compilacion de 16.4.3.
+
+EVIDENCIA Y LIMITES
+- La cuenta de prueba completo SGAS en 0.7.75: el fallo reportado no es universal.
+- El borrador reportado no tenia respuestas SGAS ni documento guardados; no se reescribio.
+- No se atribuye el incidente original a un desfase de pasos: no se encontro ese defecto.
+- Pruebas de regresion: guardado fallido, sesion, respuestas condicionales, idioma/fuente,
+  respuesta perdida, permisos, objeto ausente, reintento sin duplicado, revisiones y 25 valores.
+- Regresion local: 104 pruebas de servidor/SQL/funcion y 211 TypeScript aprobadas (315).
+  Lint y compilacion de produccion aprobados; auditoria de dependencias: 0 vulnerabilidades.
+- Codigo publicado: 94cb6c2d6517fcfdf3ce96daff371af0e4822da8, rama feat/full-grants-platform.
+  Pipeline Portal checks 47253523409: success.
+  Vercel F6LUwYzavqghN6UE9TbqgMqgoxjE: Ready, alias https://glf-postulaciones.vercel.app/.
+  Version visible y probada: 0.7.76. Migracion y funcion v3 verificadas en Supabase.
+- Recorrido publicado con borrador ficticio b7cd5e58-3fc7-4177-a247-2bebe17ad1c3:
+  persona natural; pregunta 3 Si y personal externo Si. Se omitieron deliberadamente
+  los dos campos condicionales: ambos quedaron identificados y no se genero el PDF.
+  Revisar pendientes mostro las declaraciones finales en su propia seccion.
+  Al completar los campos se confirmo el guardado, genero y anexo el PDF y abrio paso 6.
+  Declaraciones sin aceptar y envio bloqueado: generar SGAS no equivale a enviar.
+- Recarga del borrador conserva respuestas, revision 9 y un unico anexo vigente en espanol.
+  Hay dos versiones historicas distintas (revision 3 y 9), no duplicados de la misma fuente.
+- Descarga real comprobada: 31.149 bytes, 2 paginas A4, ambas revisadas visualmente;
+  respuesta condicional y tipo de proponente coinciden. SHA256 local igual al registrado:
+  09d0d63470e54833291b8df8317752b9e9ea8afe4b7539441d8984ed89de3380.
+- Mapa alojado: 25 valores visibles, RA-1 en casilla probabilidad 3/gravedad 3,
+  conteo de una evaluacion y detalle de la actividad correctos; inspeccion visual aprobada.
+  PDF inicial/residual ES/EN y casos con varios codigos revisados en las pruebas.
+- Borrador reportado: revision 104 y fecha de modificacion original permanecen intactas.
+  No se enviaron postulaciones ni mensajes. Ulf debe reabrir su borrador y volver a intentar;
+  si sus respuestas SGAS anteriores no aparecen, debera completarlas porque no constaban
+  guardadas antes de esta correccion. No se afirma una causa unica del incidente original.

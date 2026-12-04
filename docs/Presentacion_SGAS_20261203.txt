@@ -1,0 +1,17 @@
+PRESENTACION DE EXPERIENCIA SGAS — v0.7.77
+Fecha: 3 de diciembre de 2026 (Galapagos).
+
+Decision autorizada: reservar la negrita para el titulo Experiencia SGAS.
+Preguntas y respuestas se muestran con peso normal, numeracion y espaciado.
+Respuestas declaradas pasa a un subtitulo discreto, separado del titulo.
+
+Alcance: componente compartido de revision externa/interna, etiquetas de captura
+y generador de nuevos PDF SGAS en espanol e ingles. Se conservan textos declarados,
+condicionales, validaciones, permisos, referencias y funcionamiento de los anexos.
+No hay migracion de base de datos. Los archivos ya generados conservan su version.
+
+Verificacion local: siete pruebas SGAS aprobadas, lint y compilacion correctos;
+PDF de persona natural en espanol y organizacion en ingles, ambas paginas
+inspeccionadas sin cortes ni texto superpuesto.
+Supabase: sgas-experience version 4 ACTIVE, verificacion JWT conservada.
+La evidencia de publicacion web y comprobacion alojada se registra en el relevo local.
