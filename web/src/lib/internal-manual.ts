@@ -2161,7 +2161,7 @@ export const internalManualGuide: ManualGuide = {
     "Personal interno y consulta autorizada",
     "Internal staff and authorized readers",
   ],
-  updated: ["12 de noviembre de 2026", "12 November 2026"],
+  updated: ["3 de diciembre de 2026", "3 December 2026"],
   journey: [
     ["Expedientes", "Applications", "expedientes"],
     ["Convocatorias", "Calls", "convocatorias"],
