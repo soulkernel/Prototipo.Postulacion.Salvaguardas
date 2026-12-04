@@ -1,3 +1,4 @@
+import { riskCode } from "./potential-risks";
 import { riskScore, riskLevel, type Payload, type Locale } from "./domain";
 export const riskMapLevels = ["low", "medium", "high", "very_high"] as const;
 export const riskMapRanges = {
@@ -35,7 +36,7 @@ export const riskMapText = {
     probability: "Probabilidad de ocurrencia",
     probabilityHelp: "¿Qué tan probable es que suceda?",
     markers:
-      "Cada marcador indica cuántas evaluaciones coinciden. Las casillas sin marcador no contienen evaluaciones registradas.",
+      "El número de la esquina es probabilidad × gravedad. Los recuadros muestran los códigos de riesgo y la cantidad de evaluaciones; las celdas sin recuadro no tienen evaluaciones. +N indica códigos adicionales, disponibles en el detalle.",
     scope:
       "Cada evaluación corresponde a un riesgo en una actividad. Este mapa no asigna una categoría global al proyecto.",
     formula:
@@ -65,7 +66,7 @@ export const riskMapText = {
     probability: "Probability of occurrence",
     probabilityHelp: "How likely is it to happen?",
     markers:
-      "Each marker shows how many assessments share a cell. Cells without a marker contain no recorded assessments.",
+      "The corner number is probability × severity. Markers show risk codes and assessment counts; cells without markers have no assessments. +N means additional codes, available in the details.",
     scope:
       "Each assessment represents a risk in one activity. This map does not assign an overall project category.",
     formula:
@@ -112,7 +113,8 @@ export function riskMapEntries(payload: Payload, residual = false) {
         severity,
         score,
         level: riskLevel(score),
-        code: `${ai + 1}.${ri + 1}`,
+        code: riskCode(payload.concept.risk_register ?? [], risk.source_id ?? "") || `${ai + 1}.${ri + 1}`,
+        assessmentCode: `${ai + 1}.${ri + 1}`,
       };
     }),
   );
@@ -153,4 +155,8 @@ export function riskMapSummary(entries: RiskMapEntry[], locale: Locale) {
     text += ` ${es ? "Probabilidad" : "Probability"} ${first.probability} × ${es ? "gravedad" : "severity"} ${first.severity} = ${first.score}.`;
   }
   return { complete, pending, counts, text };
+}
+
+export function riskCellCodes(entries: RiskMapEntry[]) {
+  return [...new Set(entries.map(e => e.code))];
 }

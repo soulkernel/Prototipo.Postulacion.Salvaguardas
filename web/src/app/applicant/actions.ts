@@ -1,4 +1,5 @@
 "use server";
+import { isDeepStrictEqual } from "node:util";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -7,7 +8,7 @@ import {
   applicationAttachments,
 } from "@/lib/attachment-requirements";
 import { validateRequiredDocuments } from "@/lib/attachment-validation";
-import { requireViewer } from "@/lib/data";
+import { requireViewer, getViewer } from "@/lib/data";
 import {
   payloadSchema,
   emptyPayload,
@@ -142,7 +143,7 @@ async function validStoredSummary(db: SupabaseClient, id: string) {
 }
 export type MutationResult =
   | { ok: true; revision: number; receiptId?: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; reference?: string };
 function safeError(message: string) {
   const match = message.match(/GLF_[A-Z_]+(?::[a-z0-9_]+)?/);
   return match?.[0] || "GLF_SAVE_FAILED";
@@ -220,7 +221,14 @@ export async function saveDraft(
   revision: number,
   payload: unknown,
 ): Promise<MutationResult> {
-  const { db } = await requireViewer(["applicant"]);
+  const reference = crypto.randomUUID();
+  let operation = "session";
+  try {
+  const viewer = await getViewer();
+  if (!viewer) return {ok:false,error:"GLF_SGAS_SESSION",reference};
+  if (viewer.profile.role !== "applicant") return {ok:false,error:"GLF_FORBIDDEN",reference};
+  const {db} = viewer;
+  operation = "validate";
   const parsed = payloadSchema.safeParse(payload);
   if (
     !z.uuid().safeParse(id).success ||
@@ -237,11 +245,9 @@ export async function saveDraft(
     .maybeSingle();
   if (readError || !stored || ![1, 2].includes(stored.stage))
     return { ok: false, error: "GLF_INVALID_PAYLOAD" };
+  operation = "normalize";
   const synchronized = synchronizeRisks(parsed.data);
-  const { data, error } = await db.rpc("save_application", {
-    application_id: id,
-    expected_revision: revision,
-    payload: {
+  const normalizedPayload = {
       ...synchronized,
       concept: {
         ...synchronized.concept,
@@ -264,12 +270,34 @@ export async function saveDraft(
           normalizePhone(parsed.data.concept.phone) ||
           parsed.data.concept.phone,
       },
-    },
+    };
+  operation = "database";
+  const { data, error } = await db.rpc("save_application", {
+    application_id:id, expected_revision:revision, payload:normalizedPayload,
   });
-  if (error) return { ok: false, error: safeError(error.message) };
+  if (error) {
+    const code = safeError(error.message);
+    // A lost HTTP response can hide a committed save. Recover only the exact
+    // next revision and identical normalized content; never overwrite another tab.
+    if (code === "GLF_VERSION_CONFLICT" || code === "GLF_SAVE_FAILED") {
+      const {data:confirmed,error:confirmationError}=await db.from("applications").select("revision,payload").eq("id",id).maybeSingle();
+      if (!confirmationError && confirmed?.revision === revision+1 && isDeepStrictEqual(confirmed.payload,JSON.parse(JSON.stringify(normalizedPayload)))) {
+        revalidatePath("/applicant/applications");
+        return {ok:true,revision:confirmed.revision};
+      }
+    }
+    console.error("application_save_failed", {reference,operation:"database",code});
+    return { ok: false, error: code, reference };
+  }
+  if (!Number.isSafeInteger(data) || data !== revision + 1) return {ok:false,error:"GLF_SAVE_UNCONFIRMED",reference};
   revalidatePath("/applicant/applications");
   return { ok: true, revision: data };
+  } catch (error) {
+    console.error("application_save_failed", {reference,operation,type:error instanceof Error ? error.name : "unknown"});
+    return {ok:false,error:"GLF_SAVE_CONNECTION",reference};
+  }
 }
+
 export async function deleteDraft(
   id: string,
   revision: number,

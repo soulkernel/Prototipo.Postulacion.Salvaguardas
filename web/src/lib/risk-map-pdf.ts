@@ -2,6 +2,8 @@ import { rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { riskLevel, type Locale } from "./domain";
 import {
   riskMapColors,
+  riskCellCodes,
+  assessmentCount,
   riskMapLevels,
   riskMapNames,
   riskMapRanges,
@@ -101,7 +103,7 @@ export function readableRiskMapPdf(
   const gridTop = offset,
     gridLeft = 83,
     cellWidth = 90,
-    cellHeight = 34;
+    cellHeight = 49;
   operations.push((page, top) => {
     for (let severity = 5; severity >= 1; severity--) {
       const y = top - gridTop - (6 - severity) * cellHeight;
@@ -123,40 +125,16 @@ export function readableRiskMapPdf(
           borderColor: rgb(0.6, 0.6, 0.6),
           borderWidth: 0.5,
         });
-        const count = summary.complete.filter(
-          (e) => e.probability === probability && e.severity === severity,
-        ).length;
-        if (!count) continue;
-        page.drawRectangle({
-          x: x + 7,
-          y: y + 3,
-          width: cellWidth - 14,
-          height: cellHeight - 6,
-          color: rgb(1, 1, 1),
-          borderColor: rgb(0.12, 0.23, 0.42),
-          borderWidth: 1,
-        });
-        const number = String(count);
-        page.drawText(number, {
-          x: x + (cellWidth - bold.widthOfTextAtSize(number, 12)) / 2,
-          y: y + 17,
-          size: 12,
-          font: bold,
-        });
-        const label =
-          locale === "es"
-            ? count === 1
-              ? "evaluación"
-              : "evaluaciones"
-            : count === 1
-              ? "assessment"
-              : "assessments";
-        page.drawText(label, {
-          x: x + (cellWidth - font.widthOfTextAtSize(label, 8)) / 2,
-          y: y + 7,
-          size: 8,
-          font,
-        });
+        page.drawText(String(probability * severity), {x:x+4,y:y+cellHeight-10,size:8,font,color:rgb(.23,.27,.30)});
+        const matches = summary.complete.filter(e => e.probability === probability && e.severity === severity);
+        if (!matches.length) continue;
+        const codes = riskCellCodes(matches);
+        const label = codes.length > 2 ? `${codes[1]} +${codes.length-2}` : codes[1];
+        const lines = [codes[0], ...(label ? [label] : [])];
+        page.drawRectangle({x:x+6,y:y+3,width:cellWidth-12,height:33,color:rgb(1,1,1),borderColor:rgb(.12,.23,.42),borderWidth:.7});
+        lines.forEach((line,index)=>page.drawText(line,{x:x+(cellWidth-bold.widthOfTextAtSize(line,9))/2,y:y+25-index*10,size:9,font:bold,color:rgb(.12,.23,.42)}));
+        const countLabel = assessmentCount(matches.length,locale);
+        page.drawText(countLabel,{x:x+(cellWidth-font.widthOfTextAtSize(countLabel,7))/2,y:y+6,size:7,font});
       }
     }
     for (let p = 1; p <= 5; p++)

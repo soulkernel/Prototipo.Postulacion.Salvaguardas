@@ -1,4 +1,5 @@
 "use client";
+import { completeSgasOperation, sgasOperationError, type SgasOperationStage } from "@/lib/sgas-operation";
 import dynamic from "next/dynamic";
 import { SectionBoundary } from "./section-boundary";
 const ConceptReview = dynamic(() => import("./concept-review").then(m => m.ConceptReview), { loading: () => <p role="status" className="section-loading">…</p> });
@@ -163,7 +164,8 @@ type DocumentRow = {
 };
 function message(code: string, es: boolean) {
   if(code.includes("GLF_REQUIRED:sgas")) return sgasIssueMessage(code.split(":")[1] || "sgas_experience", es ? "es" : "en");
-  if(code.includes("GLF_SGAS") || code.includes("GLF_INVALID_SGAS")) return es ? "No se pudo generar o anexar Experiencia SGAS. Sus respuestas se conservan. Reintente Finalizar y anexar; si persiste, vuelva a abrir el borrador." : "ESMS experience could not be generated or attached. Your answers are preserved. Retry Complete and attach; if needed, reopen the draft.";
+  const sgasMessage = sgasOperationError(code, es);
+  if (sgasMessage) return sgasMessage;
   if (code.includes("GLF_INVALID_SUSTAINABILITY"))
     return es
       ? "Revise la estructura de las fichas de sostenibilidad y replicabilidad antes de guardar."
@@ -413,7 +415,9 @@ export function ApplicationEditor({
       : initialPayload;
   });
   const [revision, setRevision] = useState(application.revision);
-  const [saved, setSaved] = useState(JSON.stringify(application.payload));
+  const [saved, setSavedState] = useState(JSON.stringify(application.payload));
+  const savedRef = useRef(JSON.stringify(application.payload));
+  function setSaved(value: string) { savedRef.current = value; setSavedState(value); }
   const revisionRef = useRef(application.revision);
   const autoFlight = useRef<Promise<void> | null>(null);
   const [autoSaving, setAutoSaving] = useState(false);
@@ -485,7 +489,8 @@ export function ApplicationEditor({
   const legacySubmitted = !editable && Boolean(application.submitted_at) && !payload.concept.sgas_experience;
   const [sgasChecked,setSgasChecked] = useState(false);
   const sgasFlight=useRef(false);
-  const sgasDocument=currentSgasDocument(payload.concept,documents);
+  const [sgasProgress, setSgasProgress] = useState<SgasOperationStage | null>(null);
+  const sgasDocument=currentSgasDocument(payload.concept,documents,locale);
   const hasPreviousSgas=documents.some(d=>d.kind===sgasKind);
   async function finalizeSgas(){
     if(sgasFlight.current||busy)return;
@@ -494,23 +499,42 @@ export function ApplicationEditor({
       setError(es?"Complete las respuestas marcadas antes de finalizar Experiencia SGAS.":"Complete the highlighted answers before finalizing ESMS experience.");
       requestAnimationFrame(()=>document.querySelector<HTMLElement>('#sgas-experience [aria-invalid="true"] input, #sgas-experience textarea[aria-invalid="true"]')?.focus());return;
     }
-    if(!moneyTextValid||!budgetUiValid){setError(moneyActionError);return;}
+    if(!moneyTextValid||!budgetUiValid){setError(moneyActionError);setStep(2);return;}
     sgasFlight.current=true;setBusy(true);setOperation("sgas");
-    try{
-      if(autoFlight.current)await autoFlight.current;
-      if(dirty){
-        const result=await saveAction(application.id,revisionRef.current,payload);
-        if(!result.ok){setAutoError(result.error);setError(message(result.error,es));return;}
-        revisionRef.current=result.revision;setRevision(result.revision);setSaved(JSON.stringify(payload));setLastSaved(new Date().toISOString());setAutoError("");
+    try {
+      const result = await completeSgasOperation({
+        waitForSave: async () => { if(autoFlight.current) await autoFlight.current; },
+        save: async () => savedRef.current === JSON.stringify(payload)
+          ? {ok:true,revision:revisionRef.current}
+          : saveAction(application.id,revisionRef.current,payload),
+        saved: next => {
+          revisionRef.current=next;setRevision(next);setSaved(JSON.stringify(payload));
+          setLastSaved(new Date().toISOString());setAutoError("");
+        },
+        attach: next => finalizeSgasAction(application.id,next,locale),
+        matches: doc => Boolean(currentSgasDocument(payload.concept,[doc],locale)),
+        progress: setSgasProgress,
+      });
+      if("error" in result){
+        if (!result.saved) setAutoError(result.error);
+        const state = result.saved
+          ? (es?"Respuestas guardadas. Anexo pendiente. ":"Answers saved. Attachment pending. ")
+          : (es?"Guardado pendiente de confirmación. ":"Saving has not been confirmed. ");
+        setError(state + message(result.error,es) + (result.reference ? ` ${es?"Referencia":"Reference"}: ${result.reference}` : ""));
+        return;
       }
-      const result=await finalizeSgasAction(application.id,revisionRef.current,locale);
-      if("error" in result){setError(message(result.error,es));return;}
-      if(!currentSgasDocument(payload.concept,[result.document])){setError(message("GLF_SGAS_GENERATION_FAILED",es));return;}
       setDocuments(rows=>[result.document,...rows.filter(d=>d.id!==result.document.id)]);
-      requestAnimationFrame(()=>{const note=document.getElementById("sgas-completion");note?.scrollIntoView({block:"center",behavior:"smooth"});note?.focus({preventScroll:true});});
-    }catch{setError(message("GLF_SGAS_GENERATION_FAILED",es));}
-    finally{sgasFlight.current=false;setBusy(false);}
+      setFeedback(es?"Experiencia SGAS: respuestas guardadas y PDF anexado automáticamente. Revise los documentos y complete las declaraciones finales antes de enviar.":"ESMS experience: answers saved and PDF automatically attached. Review the documents and complete the final declarations before submitting.");
+      setStep(5);
+      requestAnimationFrame(()=>document.getElementById("sgas-attachment")?.scrollIntoView({block:"center",behavior:"smooth"}));
+    } finally {sgasFlight.current=false;setBusy(false);setSgasProgress(null);}
   }
+  useEffect(() => {
+    if (!dirty || !editable) return;
+    const prevent = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", prevent);
+    return () => window.removeEventListener("beforeunload", prevent);
+  }, [dirty,editable]);
   const signedDocumentsReady =
     application.stage !== 1 ||
     Boolean(
@@ -3031,6 +3055,7 @@ export function ApplicationEditor({
                 <input
                   type="checkbox"
                   data-validation-field="truthful"
+                  aria-invalid={showCompletion && !payload.truthful}
                   checked={payload.truthful}
                   aria-required="true"
                   onChange={(e) =>
@@ -3048,6 +3073,7 @@ export function ApplicationEditor({
                 <input
                   type="checkbox"
                   data-validation-field="consent"
+                  aria-invalid={showCompletion && !payload.consent}
                   checked={payload.consent}
                   aria-required="true"
                   onChange={(e) =>
@@ -3358,6 +3384,7 @@ export function ApplicationEditor({
           )}
         </section>
       )}
+      {busy && operation === "sgas" && <p className="sgas-operation-status" role="status">{sgasProgress === "saving" ? (es ? "1 de 2 · Guardando y confirmando sus respuestas…" : "1 of 2 · Saving and confirming your answers…") : (es ? "2 de 2 · Generando el PDF y confirmando el anexo…" : "2 of 2 · Generating the PDF and confirming the attachment…")}</p>}
       {editable && (
         <div className="editor-footer">
           <span role="status">
@@ -3412,9 +3439,12 @@ export function ApplicationEditor({
                 </ActionLabel>
               </button>
               {step === 4 ? (
+                <>
+                {!sgasDocument && <button className="button secondary" disabled={busy} onClick={()=>{setError("");setShowCompletion(true);setCompletionAttempt(n=>n+1);setStep(5);}}>{es?"Revisar pendientes":"Review pending items"}</button>}
                 <button className="button primary" disabled={busy} aria-busy={busy && operation==="sgas"} aria-describedby={error?"application-action-error":undefined} onClick={()=>application.stage!==1||sgasDocument?setStep(5):void finalizeSgas()}>
                   <ActionLabel busy={busy && operation==="sgas"} pendingLabel={es?"Guardando y anexando…":"Saving and attaching…"}>{application.stage!==1||sgasDocument?(es?"Continuar a Revisar y enviar":"Continue to Review and submit"):hasPreviousSgas?(es?"Actualizar anexo":"Update attachment"):(es?"Finalizar y anexar":"Complete and attach")}</ActionLabel>
                 </button>
+                </>
               ) : step === 5 ? (
                 <button
                   className="button primary"

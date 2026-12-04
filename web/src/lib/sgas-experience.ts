@@ -104,11 +104,11 @@ function canonical(value: unknown): string {
     );
   return JSON.stringify(value) ?? "null";
 }
-export function currentSgasDocument(c: SgasConcept, documents: SgasDocument[]) {
+export function currentSgasDocument(c: SgasConcept, documents: SgasDocument[], locale?: "es" | "en") {
   if (sgasIssues(c.sgas_experience).length) return undefined;
   const source = canonical(sgasSource(c));
   return documents.find(
-    (d) => d.kind === sgasKind && canonical(d.generation_source) === source,
+    (d) => d.kind === sgasKind && (!locale || d.generated_locale === locale) && canonical(d.generation_source) === source,
   );
 }
 export const sgasGroups = [

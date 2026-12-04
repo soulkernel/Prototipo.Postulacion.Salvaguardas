@@ -21,18 +21,25 @@ const headers = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 export async function handleSgasRequest(request: Request) {
+  const reference = request.headers.get("x-request-id")?.match(/^[a-f0-9-]{36}$/)?.[0] || crypto.randomUUID();
+  let stage = "authentication";
+  const fail = (code: string, status: number) => {
+    console.error("sgas_operation_failed", {reference,stage,code});
+    return reply({error:code,reference},status);
+  };
+  try {
   if (request.method !== "POST")
     return reply({ error: "GLF_METHOD_NOT_ALLOWED" }, 405);
   if (Number(request.headers.get("content-length") || 0) > 2048)
     return reply({ error: "GLF_INVALID_SGAS" }, 413);
   const authorization = request.headers.get("authorization");
   if (!authorization?.startsWith("Bearer "))
-    return reply({ error: "GLF_SGAS_FORBIDDEN" }, 401);
+    return fail("GLF_SGAS_FORBIDDEN", 401);
   const url = Deno.env.get("SUPABASE_URL"),
     anon = Deno.env.get("SUPABASE_ANON_KEY"),
     secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !anon || !secret)
-    return reply({ error: "GLF_SGAS_GENERATION_FAILED" }, 503);
+    return fail("GLF_SGAS_GENERATION_FAILED", 503);
   const userDb = createClient(url, anon, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
@@ -41,26 +48,19 @@ export async function handleSgasRequest(request: Request) {
     data: { user },
     error: authError,
   } = await userDb.auth.getUser(authorization.slice(7));
-  if (authError || !user) return reply({ error: "GLF_SGAS_FORBIDDEN" }, 401);
+  if (authError || !user) return fail("GLF_SGAS_FORBIDDEN", 401);
   let body;
   try {
     body = bodySchema.parse(await request.json());
   } catch {
     return reply({ error: "GLF_INVALID_SGAS" }, 400);
   }
+  stage = "saved_answers";
   const { data: context, error: contextError } = await userDb.rpc(
     "sgas_document_context",
     { app_id: body.id, expected_revision: body.revision, locale: body.locale },
   );
-  if (contextError || !context)
-    return reply(
-      {
-        error:
-          contextError?.message.match(/GLF_[A-Z_]+(?::[a-z0-9_]+)?/)?.[0] ||
-          "GLF_SGAS_FORBIDDEN",
-      },
-      409,
-    );
+  if (contextError || !context) return fail(contextError?.message.match(/GLF_[A-Z_]+(?::[a-z0-9_]+)?/)?.[0] || "GLF_SGAS_GENERATION_FAILED",409);
   if (context.document) return reply(context.document);
   if (!sgasExperienceSchema.safeParse(context.source?.questionnaire).success)
     return reply({ error: "GLF_INVALID_SGAS" }, 422);
@@ -68,7 +68,7 @@ export async function handleSgasRequest(request: Request) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const path = `${body.id}/system/sgas/${crypto.randomUUID()}.pdf`;
-  try {
+  stage = "pdf";
     const at = new Date().toISOString();
     const pdf = await sgasPdf({
       source: context.source,
@@ -80,13 +80,14 @@ export async function handleSgasRequest(request: Request) {
       bold: Uint8Array.from(atob(bold), (c) => c.charCodeAt(0)),
       logo: Uint8Array.from(atob(logo), (c) => c.charCodeAt(0)),
     });
+    stage = "storage";
     const { error: uploadError } = await admin.storage
       .from("application-files")
       .upload(path, pdf.bytes, {
         contentType: "application/pdf",
         upsert: false,
       });
-    if (uploadError) return reply({ error: "GLF_SGAS_GENERATION_FAILED" }, 503);
+    if (uploadError) return fail("GLF_SGAS_UPLOAD_FAILED",503);
     const hash = Array.from(
       new Uint8Array(await crypto.subtle.digest("SHA-256", pdf.bytes)),
     )
@@ -95,6 +96,7 @@ export async function handleSgasRequest(request: Request) {
     const reference = String(context.reference)
       .replace(/[^a-zA-Z0-9_-]/g, "-")
       .slice(0, 100);
+    stage = "registration";
     const { data: document, error: registrationError } = await admin.rpc(
       "register_sgas_document",
       {
@@ -114,22 +116,17 @@ export async function handleSgasRequest(request: Request) {
       // A response can be lost after the registration committed. Keep the private
       // object on an uncertain outcome; the idempotent context lookup recovers it.
       // Never delete a potentially registered document because of a network error.
-      return reply(
-        {
-          error:
-            registrationError?.message.match(
-              /GLF_[A-Z_]+(?::[a-z0-9_]+)?/,
-            )?.[0] || "GLF_SGAS_GENERATION_FAILED",
-        },
-        409,
-      );
+      return fail(registrationError?.message.match(/GLF_[A-Z_]+(?::[a-z0-9_]+)?/)?.[0] || "GLF_SGAS_REGISTER_FAILED",409);
     }
-    if (document.storage_path !== path)
-      await admin.storage.from("application-files").remove([path]);
+    if (document.storage_path !== path) {
+      // Only our unregistered duplicate may be removed; cleanup failure must not
+      // turn a successfully attached document into a user-facing error.
+      try { await admin.storage.from("application-files").remove([path]); } catch { console.warn("sgas_duplicate_cleanup_pending",{reference}); }
+    }
     const { storage_path, ...visible } = document;
     return reply(visible);
   } catch {
-    return reply({ error: "GLF_SGAS_GENERATION_FAILED" }, 503);
+    return fail(stage === "pdf" ? "GLF_SGAS_PDF_FAILED" : stage === "storage" ? "GLF_SGAS_UPLOAD_FAILED" : stage === "registration" ? "GLF_SGAS_REGISTER_FAILED" : "GLF_SGAS_CONNECTION",503);
   }
 }
 Deno.serve(handleSgasRequest);

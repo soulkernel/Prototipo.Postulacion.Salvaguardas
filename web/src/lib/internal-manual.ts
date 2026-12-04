@@ -454,8 +454,8 @@ export const internalManualChapters: ManualChapter[] = [
       ],
       ["Eje vertical: gravedad, 1–5", "Vertical axis: severity, 1–5"],
       [
-        "Celda: cantidad de riesgos evaluados",
-        "Cell: number of assessed risks",
+        "Celda: valor calculado, códigos RA/RS y cantidad de evaluaciones",
+        "Cell: calculated score, RA/RS codes and assessment count",
       ],
       [
         "Seleccionar celda → Identificar actividades y riesgos",
@@ -468,8 +468,8 @@ export const internalManualChapters: ManualChapter[] = [
         "Review the complete-assessment summary and those still needing ratings.",
       ],
       [
-        "Ubique la probabilidad en el eje horizontal y la gravedad en el vertical. El número de evaluaciones de la celda es un conteo, no el puntaje de riesgo.",
-        "Locate probability on the horizontal axis and severity on the vertical one. The assessment count in a cell is not the risk score.",
+        "Ubique la probabilidad en el eje horizontal y la gravedad en el vertical. La esquina muestra probabilidad × gravedad; el recuadro blanco muestra códigos RA/RS y la cantidad de evaluaciones. +N identifica códigos adicionales en el detalle.",
+        "Locate probability on the horizontal axis and severity on the vertical one. The corner shows probability × severity; the white marker shows RA/RS codes and the assessment count. +N identifies additional codes in the details.",
       ],
       [
         "Seleccione una celda ocupada en la web para consultar los códigos, actividades y riesgos que la componen. En el PDF use el detalle y la leyenda.",

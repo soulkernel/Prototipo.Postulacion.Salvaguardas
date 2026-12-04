@@ -685,7 +685,7 @@ export async function applicationPdf({
               ],
               rows.map((e) => [
                 e.code,
-                e.activity.title,
+                `${e.ai + 1}. ${e.activity.title}`,
                 e.risk.name,
                 String(e.probability ?? "—"),
                 String(e.severity ?? "—"),

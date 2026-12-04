@@ -444,7 +444,34 @@ test("SGAS actual finalization action invokes only the authenticated generator a
  let result=await api.finalizeSgasExperience(appId,0,'es');assert.equal(result.document.id,state.sgasDoc.id);assert.equal(calls.length,1);assert.equal(calls[0].name,'sgas-experience');assert.deepEqual(calls[0].args.body,{id:appId,revision:0,locale:'es'});assert.equal(state.submitCount,0);
  result=await api.finalizeSgasExperience(appId,-1,'es');assert.deepEqual(result,{error:'GLF_INVALID_SGAS'});assert.equal(calls.length,1);
  state.viewer.db.functions.invoke=async()=>({data:null,error:{context:Response.json({error:'GLF_VERSION_CONFLICT'})}});
- assert.deepEqual(await api.finalizeSgasExperience(appId,0,'es'),{error:'GLF_VERSION_CONFLICT'});
- state.viewer.db.functions.invoke=async()=>{throw Error('offline')};assert.deepEqual(await api.finalizeSgasExperience(appId,0,'es'),{error:'GLF_SGAS_GENERATION_FAILED'});
+ result=await api.finalizeSgasExperience(appId,0,'es');assert.equal(result.error,'GLF_VERSION_CONFLICT');assert.match(result.reference,/^[a-f0-9-]{36}$/);
+ state.viewer.db.functions.invoke=async()=>{throw Error('offline')};assert.equal((await api.finalizeSgasExperience(appId,0,'es')).error,'GLF_SGAS_CONNECTION');
  assert.equal(state.submitCount,0);
+});
+
+
+test("draft retries recover a lost save response only for identical content at the exact next revision",async()=>{
+ const s=fixture(), original=s.viewer.db.rpc;
+ s.viewer.db.rpc=async(name,args)=>{
+  if(name!=="save_application")return original(name,args);
+  s.app.payload=structuredClone(args.payload);s.app.revision=args.expected_revision+1;
+  return {data:null,error:{message:"network response lost"}};
+ };
+ assert.deepEqual(await api.saveDraft(appId,0,s.app.payload),{ok:true,revision:1});
+ s.viewer.db.rpc=async()=>({data:null,error:{message:"GLF_VERSION_CONFLICT"}});
+ const different=structuredClone(s.app.payload);different.concept.title="Different unsaved title";
+ assert.equal((await api.saveDraft(appId,0,different)).error,"GLF_VERSION_CONFLICT");
+ s.app.revision=2;assert.equal((await api.saveDraft(appId,0,s.app.payload)).error,"GLF_VERSION_CONFLICT");
+});
+
+test("SGAS errors distinguish expired sessions, unauthorized roles and invalid generator responses",async()=>{
+ const s=fixture(),viewer=s.viewer;globalThis.__M05.viewer=null;
+ assert.equal((await api.finalizeSgasExperience(appId,0,'es')).error,'GLF_SGAS_SESSION');
+ assert.equal((await api.saveDraft(appId,0,s.app.payload)).error,'GLF_SGAS_SESSION');
+ globalThis.__M05.viewer=viewer;s.viewer.profile.role='admin';
+ assert.equal((await api.finalizeSgasExperience(appId,0,'es')).error,'GLF_SGAS_FORBIDDEN');
+ s.viewer.profile.role='applicant';s.viewer.db.functions={invoke:async()=>({data:null,error:{context:Response.json({error:'GLF_SGAS_FORBIDDEN'},{status:401})}})};
+ assert.equal((await api.finalizeSgasExperience(appId,0,'es')).error,'GLF_SGAS_SESSION');
+ s.viewer.db.functions.invoke=async()=>({data:{kind:'sgas_experience'},error:null});
+ assert.equal((await api.finalizeSgasExperience(appId,0,'es')).error,'GLF_SGAS_UNCONFIRMED');
 });

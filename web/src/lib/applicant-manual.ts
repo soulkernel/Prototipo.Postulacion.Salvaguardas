@@ -1,8 +1,8 @@
 import type { ManualChapter } from "./manual-types";
 export type { ManualChapter } from "./manual-types";
 export const manualUpdatedDate = [
-  "7 de noviembre de 2026",
-  "7 November 2026",
+  "3 de diciembre de 2026",
+  "3 December 2026",
 ] as const;
 export const manualFormSteps = [
   ["Información general", "General information", "datos"],
@@ -1149,9 +1149,9 @@ export const manualChapters: ManualChapter[] = [
       ],
       [
         "Mapa: Tipo de riesgo / Actividad / Casillas",
-        "Filtre por tipo de riesgo o actividad. El resumen y los recuadros muestran cuántas evaluaciones hay en cada categoría. Los marcadores cuentan evaluaciones, no puntajes; las casillas sin marcador no contienen registros. Pulse una casilla para consultar sus códigos, actividades, riesgos y cálculos. Las evaluaciones por calificar aparecen aparte. El mapa no asigna una categoría global ni decide aprobación.",
+        "Filtre por tipo de riesgo o actividad. El resumen y los recuadros muestran cuántas evaluaciones hay en cada categoría. Cada esquina muestra probabilidad × gravedad. El recuadro blanco identifica los códigos RA/RS y, debajo, la cantidad de evaluaciones. +N indica códigos adicionales disponibles en el detalle; las casillas sin recuadro no contienen evaluaciones. Pulse una casilla para consultar sus códigos, actividades, riesgos y cálculos. Las evaluaciones por calificar aparecen aparte. El mapa no asigna una categoría global ni decide aprobación.",
         "Map: Risk type / Activity / Cells",
-        "Filter by risk type or activity. The summary and legend cards count assessments in each category. Markers count assessments, not scores; cells without a marker contain no records. Select a cell to inspect codes, activities, risks and calculations. Incomplete assessments appear separately. The map does not assign an overall category or decide approval.",
+        "Filter by risk type or activity. The summary and legend cards count assessments in each category. Each corner shows probability × severity. The white marker identifies RA/RS codes and, below them, the assessment count. +N indicates additional codes available in the details; cells without a marker contain no assessments. Select a cell to inspect codes, activities, risks and calculations. Incomplete assessments appear separately. The map does not assign an overall category or decide approval.",
       ],
       [
         "Papelera: quitar evaluación de riesgo",
@@ -1328,9 +1328,9 @@ export const manualChapters: ManualChapter[] = [
       ],
       [
         "Finalizar y anexar",
-        "Valida las respuestas aplicables, guarda y genera el PDF. Espere Guardando y anexando… y la confirmación Formulario completado y anexado. No hace falta completar los otros pasos ni firmar o cargar manualmente este PDF.",
+        "Valida las respuestas aplicables, guarda y genera el PDF. Espere los estados Guardando respuestas y Generando y anexando PDF. La confirmación abre automáticamente Revisar y enviar en la zona de Anexos. No hace falta completar los otros pasos ni firmar o cargar manualmente este PDF.",
         "Complete and attach",
-        "Validates applicable answers, saves and generates the PDF. Wait for Saving and attaching… and Form completed and attached. Other steps need not be complete and this PDF requires neither signature nor manual upload.",
+        "Validates applicable answers, saves and generates the PDF. Wait for Saving answers and Generating and attaching PDF. Confirmation automatically opens Review and submit at Attachments. Other steps need not be complete and this PDF requires neither signature nor manual upload.",
       ],
       [
         "Ver en Anexos / Consultar Experiencia SGAS",
@@ -1340,15 +1340,15 @@ export const manualChapters: ManualChapter[] = [
       ],
       [
         "Actualizar anexo",
-        "Si cambia respuestas, tipo o nombre del proponente o título del proyecto, el documento puede quedar pendiente de actualización. Pulse Actualizar anexo al concluir. Se conservan las versiones anteriores; la propuesta usa el documento que representa las respuestas actuales.",
+        "Si cambia respuestas, idioma, tipo o nombre del proponente o título del proyecto, el documento puede quedar pendiente de actualización. Pulse Actualizar anexo al concluir. Se conservan las versiones anteriores; la propuesta usa el documento que representa las respuestas actuales.",
         "Update attachment",
-        "Changes to answers, applicant type or name, or project title may make the document outdated. Select Update attachment when finished. Earlier versions remain in history; the proposal uses the document representing current answers.",
+        "Changes to answers, language, applicant type or name, or project title may make the document outdated. Select Update attachment when finished. Earlier versions remain in history; the proposal uses the document representing current answers.",
       ],
       [
         "Error al anexar",
-        "Las respuestas guardadas se conservan. Revise el mensaje y reintente; no considere anexado un documento sin confirmación. Evite pulsar repetidamente mientras procesa.",
+        "El mensaje distingue Guardado pendiente de confirmación de Respuestas guardadas, anexo pendiente. Si el guardado no está confirmado, mantenga abierta la página. Reintente la acción indicada; si persiste, comunique la referencia del error. Revisar pendientes permite consultar el paso 6, pero no enviar sin el anexo vigente y las declaraciones finales.",
         "Attachment error",
-        "Saved answers are retained. Check the message and retry; do not consider a document attached without confirmation. Avoid repeated clicks while processing.",
+        "The message distinguishes unconfirmed saving from saved answers with a pending attachment. Keep the page open if saving is unconfirmed. Retry the indicated action; if it persists, give support the error reference. Review pending items opens step 6, but submission still requires the current attachment and final declarations.",
       ],
       [
         "Anexo 1 y envío al GLF",

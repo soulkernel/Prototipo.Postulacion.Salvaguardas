@@ -820,7 +820,7 @@ before(async () => {
   for (const name of (await readdir(migrations))
     // Earlier tests exercise historical workflow contracts. The final test
     // applies 051 twice and verifies the new completion rule and unchanged data.
-    .filter((n) => n.endsWith(".sql") && !["202610200051_required_linked_monitoring.sql", "202610210052_concept_summary_budget.sql", "202610210053_sgas_experience_documents.sql"].includes(n))
+    .filter((n) => n.endsWith(".sql") && !["202610200051_required_linked_monitoring.sql", "202610210052_concept_summary_budget.sql", "202610210053_sgas_experience_documents.sql", "20261204021442_sgas_attachment_recovery.sql"].includes(n))
     .sort()) {
     try {
       const sql = await readFile(new URL(name, migrations), "utf8");
@@ -3749,6 +3749,27 @@ test("SGAS SQL preserves history, validates branches, prevents forged system att
  const second=await register({...args,expected_revision:2,source:newer.source,object_path:secondPath});assert.notEqual(second.id,doc.id);
  await assert.rejects(db.query("update public.applications set status='submitted' where id=$1",[app]),/GLF_ATTACHMENT_REQUIRED:experience_capacity/);
  assert.equal((await db.query("select count(*)::int n from public.application_documents where application_id=$1 and kind='sgas_experience'",[app])).rows[0].n,2);
+ // Missing/corrupt objects must be recoverable, preserving metadata and owner permissions.
+ const beforeRecovery=await snapshot();
+ await db.exec(await readFile(new URL("../../supabase/migrations/20261204021442_sgas_attachment_recovery.sql",import.meta.url),"utf8"));
+ assert.deepEqual(await snapshot(),beforeRecovery);
+ const available=who=>as(who,()=>db.query("select public.sgas_attachment_ids($1) id",[app]));
+ assert.deepEqual(new Set((await available(owner)).rows.map(d=>d.id)),new Set([doc.id,second.id]));
+ assert.equal((await available(other)).rows.length,0);
+ await db.query("delete from storage.objects where name=$1",[secondPath]);
+ assert.deepEqual((await available(owner)).rows.map(d=>d.id),[doc.id]);
+ assert.equal((await rpc("sgas_document_context",{app_id:app,expected_revision:2,locale:"es"},owner)).document,null);
+ await assert.rejects(rpc("prepare_application_documents",{app_id:app,expected_revision:2},owner),/GLF_REQUIRED:sgas_document/);
+ const replacementPath=`${app}/system/sgas/${crypto.randomUUID()}.pdf`;
+ await db.query("insert into storage.objects(bucket_id,name,metadata) values('application-files',$1,$2)",[replacementPath,{size:100}]);
+ const replacementArgs={...args,expected_revision:2,source:newer.source,object_path:replacementPath};
+ const recovered=await register(replacementArgs);
+ assert.notEqual(recovered.id,second.id);
+ assert.equal((await register(replacementArgs)).id,recovered.id);
+ assert.equal((await db.query("select count(*)::int n from public.application_documents where application_id=$1 and kind='sgas_experience'",[app])).rows[0].n,3);
+ assert.ok(await rpc("prepare_application_documents",{app_id:app,expected_revision:2},owner));
+ assert.deepEqual(new Set((await available(owner)).rows.map(d=>d.id)),new Set([doc.id,recovered.id]));
+ assert.equal((await db.query("select has_function_privilege('anon','public.sgas_attachment_ids(uuid)','EXECUTE') allowed")).rows[0].allowed,false);
  for(const role of ['anon','authenticated']){
   assert.equal((await db.query("select has_function_privilege($1,'public.register_sgas_document(uuid,uuid,integer,jsonb,text,text,bigint,text,text,uuid)','EXECUTE') allowed",[role])).rows[0].allowed,false);
   assert.equal((await db.query("select has_function_privilege($1,'public.prepare_application_documents_before_sgas(uuid,integer)','EXECUTE') allowed",[role])).rows[0].allowed,false);

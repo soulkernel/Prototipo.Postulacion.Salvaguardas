@@ -34,6 +34,7 @@ export default async function ApplicationPage({
     { data: documents, error: documentError },
     { data: prepared, error: preparedError },
     { data: pendingPartner, error: pendingPartnerError },
+    { data: availableSgas, error: sgasAvailabilityError },
   ] = await Promise.all([
     viewer.db.from("calls").select("*").eq("id", application.call_id).single(),
     viewer.db
@@ -64,6 +65,7 @@ export default async function ApplicationPage({
       .limit(1)
       .maybeSingle(),
     viewer.db.rpc("pending_partner_removal", { app_id: id }),
+    viewer.db.rpc("sgas_attachment_ids", { app_id: id }),
   ]);
   if (
     callError ||
@@ -72,6 +74,7 @@ export default async function ApplicationPage({
     documentError ||
     preparedError ||
     pendingPartnerError ||
+    sgasAvailabilityError ||
     !call
   )
     throw new Error("Cannot load the complete application");
@@ -131,7 +134,7 @@ export default async function ApplicationPage({
         accountEmail={viewer.user.email || ""}
         catalog={catalog || []}
         versions={versions || []}
-        documents={(documents || []).map(
+        documents={(documents || []).filter(d => d.kind !== "sgas_experience" || availableSgas?.includes(d.id)).map(
           ({ version_id, storage_path, ...d }) => ({
             ...d,
             protected:

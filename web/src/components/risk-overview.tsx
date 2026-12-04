@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { riskLevel, type Payload, type Locale } from "@/lib/domain";
 import {
   assessmentCount,
+  riskCellCodes,
   riskMapEntries,
   riskMapLevels,
   riskMapNames,
@@ -69,7 +70,7 @@ export function RiskOverview({
             {entries.map((e) => (
               <tr key={e.activity.id + ":" + e.risk.id}>
                 <th scope="row">{e.code}</th>
-                <td>{e.activity.title || (es ? "Sin nombre" : "Unnamed")}</td>
+                <td>{e.ai + 1}. {e.activity.title || (es ? "Sin nombre" : "Unnamed")}</td>
                 <td>{e.risk.name || (es ? "Sin nombre" : "Unnamed")}</td>
                 <td>{e.probability ?? "—"}</td>
                 <td>{e.severity ?? "—"}</td>
@@ -173,8 +174,8 @@ export function RiskOverview({
           <table className="risk-map">
             <caption className="sr-only">
               {es
-                ? "Matriz de probabilidad por gravedad, escala de 1 a 5. Los marcadores indican el número de evaluaciones."
-                : "Probability by severity matrix, scale 1 to 5. Markers show the number of assessments."}
+                ? "Matriz de probabilidad por gravedad, escala de 1 a 5. Cada celda muestra el valor calculado; los marcadores identifican los riesgos."
+                : "Probability by severity matrix, scale 1 to 5. Each cell shows the calculated score; markers identify risks."}
             </caption>
             <colgroup>
               <col className="risk-map-tick" />
@@ -187,9 +188,11 @@ export function RiskOverview({
                 <tr key={s}>
                   <th scope="row">{s}</th>
                   {[1, 2, 3, 4, 5].map((p) => {
-                    const count = complete.filter(
+                    const matches = complete.filter(
                       (e) => e.probability === p && e.severity === s,
-                    ).length;
+                    );
+                    const count = matches.length;
+                    const codes = riskCellCodes(matches);
                     const key = `${p}-${s}`;
                     return (
                       <td key={p} className={"risk-cell " + riskLevel(p * s)}>
@@ -198,21 +201,15 @@ export function RiskOverview({
                           disabled={!count}
                           aria-pressed={cell === key}
                           aria-controls={detailId}
-                          aria-label={`${es ? "Probabilidad" : "Probability"} ${p}, ${es ? "gravedad" : "severity"} ${s}, ${riskMapNames[locale][riskLevel(p * s)]}, ${assessmentCount(count, locale)}`}
+                          aria-label={`${es ? "Probabilidad" : "Probability"} ${p}, ${es ? "gravedad" : "severity"} ${s}, ${riskMapNames[locale][riskLevel(p * s)]}, ${p} × ${s} = ${p*s}, ${codes.join(", ")}, ${assessmentCount(count, locale)}`}
                           onClick={() => setCell(cell === key ? null : key)}
                         >
+                          <span className="risk-cell-score" aria-hidden="true">{p * s}</span>
                           {count > 0 && (
                             <span className="risk-cell-marker">
-                              <strong>{count}</strong>
-                              <small>
-                                {es
-                                  ? count === 1
-                                    ? "evaluación"
-                                    : "evaluaciones"
-                                  : count === 1
-                                    ? "assessment"
-                                    : "assessments"}
-                              </small>
+                              {codes.slice(0,2).map(code => <strong key={code}>{code}</strong>)}
+                              {codes.length > 2 && <small>+{codes.length-2} {es ? "más" : "more"}</small>}
+                              <small>{assessmentCount(count, locale)}</small>
                             </span>
                           )}
                         </button>

@@ -1683,3 +1683,10 @@ div.application-section-title {
 .list-navigation { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1rem; }
 .operation-success { border-left: 4px solid #008996; padding: .8rem 1rem; background: #edf8f6; }
 .section-loading { padding: 1rem; border-radius: .5rem; background: #edf4fa; }
+
+/* Separate the matrix score from the assessments plotted in each cell. */
+.risk-cell button { position: relative; min-height: 104px; padding: 23px 3px 4px; }
+.risk-cell-score { position: absolute; left: 6px; top: 3px; font-size: .78rem; color: #39444c; font-weight: 600; }
+.risk-cell-marker strong { font-size: .82rem; color: #203e6c; overflow-wrap: anywhere; }
+.sgas-operation-status { padding: 12px 16px; background: #edf5fc; border-left: 3px solid #008c99; border-radius: 8px; }
+@media (max-width: 500px) { .risk-cell button { min-height: 108px; padding-left: 1px; padding-right: 1px; } .risk-cell-marker strong { font-size: .72rem; } .risk-cell-marker small { font-size: .59rem; } }

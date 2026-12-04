@@ -1,0 +1,35 @@
+CORRECCION DE EXPERIENCIA SGAS Y MAPA DE RIESGOS — v0.7.76
+Fecha: 3 de diciembre de 2026 (Galapagos).
+
+ALCANCE AUTORIZADO
+- Mostrar probabilidad por gravedad en las 25 celdas del mapa, separado del marcador.
+- Mostrar codigos RA/RS del registro existente, cantidad de evaluaciones y detalle por actividad.
+- Mejorar finalizacion SGAS, guardado, anexo, reintentos, mensajes y paso a revision.
+- Publicar Supabase y Vercel, probar con cuenta ficticia; no modificar ni enviar el expediente de Ulf.
+
+CAMBIOS
+- Web y PDF inicial/residual: puntaje gris en esquina, codigos azul oscuro en recuadro blanco,
+  conteo separado. Dos codigos visibles y +N si corresponde; detalle completo por actividad.
+- Guardado confirmado antes de generar el PDF; espera de autoguardado, bloqueo de doble clic,
+  mensajes de etapa, referencia de error y recuperacion de una confirmacion perdida cuando
+  la revision siguiente contiene exactamente los mismos datos normalizados.
+- Error de anexo distingue respuestas guardadas de guardado no confirmado. No se afirma
+  persistencia sin confirmacion. Sesion, PDF, almacenamiento y registro tienen mensajes propios.
+- El exito abre Revisar y enviar en Anexos. Revisar pendientes permite consultar requisitos
+  sin saltar las validaciones de preparacion o envio. Declaraciones finales marcadas al validar.
+- Documento vigente exige coincidencia de respuestas, encabezado e idioma, y archivo real.
+- Migration sgas_attachment_recovery conserva datos y documentos; sustituye el indice unico
+  sgas_document_once por uno de consulta y reutiliza la serializacion por expediente para
+  evitar duplicados. Puede recuperar un archivo ausente conservando su registro anterior.
+  RPC sgas_attachment_ids usa SECURITY INVOKER y RLS; registro sigue exclusivo de service_role.
+- Funcion sgas-experience v3 publicada con verify_jwt=true. No hay claves de servicio en Vercel.
+- Manuales externo e interno actualizados. Next.js y eslint-config-next actualizados a 16.4.5
+  por los avisos oficiales de seguridad que interrumpieron la compilacion de 16.4.3.
+
+EVIDENCIA Y LIMITES
+- La cuenta de prueba completo SGAS en 0.7.75: el fallo reportado no es universal.
+- El borrador reportado no tenia respuestas SGAS ni documento guardados; no se reescribio.
+- No se atribuye el incidente original a un desfase de pasos: no se encontro ese defecto.
+- Pruebas de regresion: guardado fallido, sesion, respuestas condicionales, idioma/fuente,
+  respuesta perdida, permisos, objeto ausente, reintento sin duplicado, revisiones y 25 valores.
+- Verificacion del despliegue y recorrido alojado: se registra al cerrar la prueba final.

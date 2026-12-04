@@ -211,14 +211,14 @@ test("SGAS upload/registration failures preserve answers and never report a comp
   let response = await api.handleSgasRequest(request());
   assert.equal(response.status, 503);
   assert.equal(s.registrations.length, 0);
-  assert.ok((await response.json()).error);
+  assert.equal((await response.json()).error,"GLF_SGAS_UPLOAD_FAILED");
   assert.deepEqual(s.source, before);
   s.uploadError = false;
   s.registerError = { message: "GLF_VERSION_CONFLICT" };
   response = await api.handleSgasRequest(request());
   assert.equal(response.status, 409);
   assert.deepEqual(s.removals, []);
-  assert.deepEqual(await response.json(), { error: "GLF_VERSION_CONFLICT" });
+  const failure=await response.json(); assert.equal(failure.error,"GLF_VERSION_CONFLICT"); assert.match(failure.reference,/^[a-f0-9-]{36}$/);
   assert.deepEqual(s.source, before);
   s.registerError = null;
   response = await api.handleSgasRequest(request());
